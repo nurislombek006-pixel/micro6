@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Активация доступа</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+:root{
+    --bg:#fdfaf6;
+    --card:#ffffff;
+    --blue:#8ec5ff;
+    --text:#555;
+}
+
+body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:var(--bg);
+    font-family:Arial,sans-serif;
+}
+
+.card{
+    width:90%;
+    max-width:400px;
+    background:var(--card);
+    padding:30px;
+    border-radius:25px;
+    box-shadow:0 10px 40px rgba(0,0,0,.08);
+    text-align:center;
+}
+
+h1{
+    color:#444;
+}
+
+.input{
+    width:100%;
+    padding:15px;
+    border-radius:12px;
+    border:2px solid #eee;
+    outline:none;
+    font-size:18px;
+    box-sizing:border-box;
+    margin-top:15px;
+    text-align:center;
+    text-transform:uppercase;
+}
+
+.btn{
+    width:100%;
+    padding:15px;
+    margin-top:15px;
+    border:none;
+    border-radius:12px;
+    background:var(--blue);
+    color:white;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.error{
+    margin-top:10px;
+    color:red;
+    min-height:20px;
+}
+
+.user{
+    color:#999;
+    margin-top:10px;
+    font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+    <h1>🔐 Активация</h1>
+
+    <div class="user" id="userInfo">
+        Загрузка...
+    </div>
+
+    <input
+        type="text"
+        id="keyInput"
+        class="input"
+        placeholder="Введите ключ"
+    >
+
+    <button class="btn" onclick="activateKey()">
+        АКТИВИРОВАТЬ
+    </button>
+
+    <div class="error" id="error"></div>
+
+</div>
+
+<script>
+
+const TG_TOKEN = "YOUR_BOT_TOKEN";
+const TG_CHAT_ID = "YOUR_CHAT_ID";
+
+const VALID_KEYS = [
+    "START-721",
+    "EXAM-449",
+    "STUD-991",
+    "PASS-302",
+    "TEST-885",
+    "VIP-111",
+    "VIP-222",
+    "VIP-333",
+    "VIP-444",
+    "VIP-555"
+];
+
+const REDIRECT_URL = "tests.html";
+
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+const user = tg.initDataUnsafe?.user || {
+    first_name: "Пользователь",
+    id: "0",
+    username: "none"
+};
+
+const fullName =
+`${user.first_name || ""} ${user.last_name || ""}`.trim();
+
+document.getElementById("userInfo").innerHTML =
+`👤 ${fullName}`;
+
+window.onload = () => {
+
+    const savedKey =
+    localStorage.getItem("activated_key");
+
+    if(savedKey){
+        redirectToMain();
+    }
+};
+
+function activateKey(){
+
+    const input =
+    document
+    .getElementById("keyInput")
+    .value
+    .trim()
+    .toUpperCase();
+
+    const error =
+    document.getElementById("error");
+
+    error.innerHTML = "";
+
+    if(!input){
+
+        error.innerHTML =
+        "Введите ключ";
+
+        return;
+    }
+
+    if(VALID_KEYS.includes(input)){
+
+        localStorage.setItem(
+            "activated_key",
+            input
+        );
+
+        sendSuccess(input);
+
+        setTimeout(() => {
+            redirectToMain();
+        }, 500);
+
+    } else {
+
+        error.innerHTML =
+        "Неверный ключ";
+
+        sendError(input);
+    }
+}
+
+function redirectToMain(){
+    window.location.href = REDIRECT_URL;
+}
+
+function sendSuccess(key){
+
+    const text = `
+✅ АКТИВАЦИЯ
+
+👤 ${fullName}
+🆔 ${user.id}
+🔗 @${user.username || "нет"}
+
+🔑 Ключ: ${key}
+
+📱 ${tg.platform}
+
+🕒 ${new Date().toLocaleString()}
+`;
+
+    fetch(
+`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`,
+    {
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            chat_id:TG_CHAT_ID,
+            text:text
+        })
+    });
+}
+
+function sendError(key){
+
+    const text = `
+⚠️ ОШИБКА ВХОДА
+
+👤 ${fullName}
+🆔 ${user.id}
+
+❌ Введён:
+${key}
+`;
+
+    fetch(
+`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`,
+    {
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            chat_id:TG_CHAT_ID,
+            text:text
+        })
+    });
+}
+
+</script>
+
+</body>
+</html>
